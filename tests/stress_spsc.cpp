@@ -42,9 +42,7 @@ void run_ordered_stress() {
 
 }  // namespace
 
-TEST(StressSpscNaive, Capacity2) {
-  run_ordered_stress<conduit::SpscRingNaive<std::uint64_t, 2>>();
-}
+TEST(StressSpscNaive, Capacity2) { run_ordered_stress<conduit::SpscRingNaive<std::uint64_t, 2>>(); }
 
 TEST(StressSpscNaive, Capacity64) {
   run_ordered_stress<conduit::SpscRingNaive<std::uint64_t, 64>>();
