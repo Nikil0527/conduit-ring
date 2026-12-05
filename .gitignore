@@ -1,0 +1,9 @@
+build/
+build-*/
+/rust/target/
+CMakeUserPresets.json
+compile_commands.json
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

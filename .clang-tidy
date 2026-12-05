@@ -1,0 +1,7 @@
+Checks: >
+  bugprone-*,
+  performance-*,
+  concurrency-*,
+  modernize-*,
+  cppcoreguidelines-pro-type-member-init
+HeaderFilterRegex: 'include/conduit/.*'
