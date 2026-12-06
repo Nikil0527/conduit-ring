@@ -5,6 +5,7 @@
 #include <memory>
 #include <thread>
 
+#include "conduit/spsc_ring.hpp"
 #include "conduit/spsc_ring_naive.hpp"
 
 namespace {
@@ -50,4 +51,12 @@ TEST(StressSpscNaive, Capacity64) {
 
 TEST(StressSpscNaive, Capacity65536) {
   run_ordered_stress<conduit::SpscRingNaive<std::uint64_t, 65536>>();
+}
+
+TEST(StressSpsc, Capacity2) { run_ordered_stress<conduit::SpscRing<std::uint64_t, 2>>(); }
+
+TEST(StressSpsc, Capacity64) { run_ordered_stress<conduit::SpscRing<std::uint64_t, 64>>(); }
+
+TEST(StressSpsc, Capacity65536) {
+  run_ordered_stress<conduit::SpscRing<std::uint64_t, 65536>>();
 }
