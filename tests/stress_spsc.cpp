@@ -57,6 +57,4 @@ TEST(StressSpsc, Capacity2) { run_ordered_stress<conduit::SpscRing<std::uint64_t
 
 TEST(StressSpsc, Capacity64) { run_ordered_stress<conduit::SpscRing<std::uint64_t, 64>>(); }
 
-TEST(StressSpsc, Capacity65536) {
-  run_ordered_stress<conduit::SpscRing<std::uint64_t, 65536>>();
-}
+TEST(StressSpsc, Capacity65536) { run_ordered_stress<conduit::SpscRing<std::uint64_t, 65536>>(); }
