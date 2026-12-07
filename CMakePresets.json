@@ -21,15 +21,6 @@
       }
     },
     {
-      "name": "relwithdebinfo",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/relwithdebinfo",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "CMAKE_CXX_FLAGS": "-O2 -g -fno-omit-frame-pointer"
-      }
-    },
-    {
       "name": "asan",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/asan",
@@ -51,7 +42,6 @@
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
-    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" },
     { "name": "asan", "configurePreset": "asan" },
     { "name": "tsan", "configurePreset": "tsan" }
   ],

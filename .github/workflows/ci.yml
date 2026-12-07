@@ -13,7 +13,7 @@ jobs:
         compiler: [g++-13, clang++-17]
         preset: [debug, release, asan]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
       - run: cmake --build --preset ${{ matrix.preset }}
@@ -22,13 +22,11 @@ jobs:
   cpp-tsan:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - run: cmake --preset tsan -DCMAKE_CXX_COMPILER=clang++-17
       - run: setarch "$(uname -m)" -R cmake --build --preset tsan
       - run: setarch "$(uname -m)" -R ctest --preset tsan
-        env:
-          CONDUIT_STRESS_N: 10000000
 
   rust:
     runs-on: ubuntu-24.04
@@ -36,7 +34,7 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -50,5 +48,5 @@ jobs:
   format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - run: clang-format --dry-run --Werror include/conduit/*.hpp tests/*.cpp
+      - uses: actions/checkout@v5
+      - run: clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp')

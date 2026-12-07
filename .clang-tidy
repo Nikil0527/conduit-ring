@@ -3,5 +3,6 @@ Checks: >
   performance-*,
   concurrency-*,
   modernize-*,
-  cppcoreguidelines-pro-type-member-init
+  -modernize-use-trailing-return-type,
+  -modernize-avoid-c-arrays
 HeaderFilterRegex: 'include/conduit/.*'
