@@ -15,7 +15,7 @@ include(GoogleTest)
 
 set(conduit_warnings -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror)
 
-add_executable(conduit_tests test_mutex_queue.cpp test_spsc.cpp)
+add_executable(conduit_tests test_mutex_queue.cpp test_spsc.cpp test_history.cpp)
 target_link_libraries(conduit_tests PRIVATE conduit::conduit GTest::gtest_main)
 target_compile_options(conduit_tests PRIVATE ${conduit_warnings})
 gtest_discover_tests(conduit_tests)
