@@ -9,7 +9,7 @@
 
 namespace conduit {
 
-// naive retransmit history with the jane street snapshot bug, kept for tests and the simulator
+// naive version with the jane street snapshot bug, kept for tests and the simulator
 template <class T, std::size_t Capacity>
   requires(std::is_trivially_copyable_v<T> && std::has_single_bit(Capacity))
 class SequencedHistoryNaive {
@@ -27,7 +27,7 @@ class SequencedHistoryNaive {
 
   [[nodiscard]] bool get(std::uint64_t seq, T& out) const noexcept {
     if (seq >= next_seq_) return false;
-    // assumes the last Capacity seqs are always stored, not true right after a restore
+    // assumes the last Capacity seqs are always stored, which isn't true right after a restore
     if (next_seq_ - seq > Capacity) return false;
     out = slots_[seq & kMask];
     return true;
