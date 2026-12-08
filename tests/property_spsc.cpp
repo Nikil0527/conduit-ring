@@ -4,6 +4,7 @@
 #include <deque>
 #include <vector>
 
+#include "conduit/spsc_ring.hpp"
 #include "conduit/spsc_ring_naive.hpp"
 
 namespace {
@@ -16,14 +17,13 @@ struct Op {
   Op(Kind k, int v) : kind(k), value(v) {}
 };
 
-}  // namespace
-
-TEST(PropertySpscNaive, MatchesDequeModel) {
-  const bool ok = rc::check("naive ring behaves like a capacity 16 deque", [] {
+template <class Ring>
+bool matches_deque_model() {
+  return rc::check("ring behaves like a capacity 16 deque", [] {
     const auto ops = *rc::gen::container<std::vector<Op>>(rc::gen::construct<Op>(
         rc::gen::element(Kind::Push, Kind::Pop, Kind::Front), rc::gen::arbitrary<int>()));
 
-    conduit::SpscRingNaive<int, 16> ring;
+    Ring ring;
     std::deque<int> model;
 
     for (const Op& op : ops) {
@@ -47,5 +47,13 @@ TEST(PropertySpscNaive, MatchesDequeModel) {
       RC_ASSERT(ring.size_approx() == model.size());
     }
   });
-  EXPECT_TRUE(ok);
 }
+
+using NaiveRing = conduit::SpscRingNaive<int, 16>;
+using PaddedRing = conduit::SpscRing<int, 16>;
+
+}  // namespace
+
+TEST(PropertySpsc, NaiveMatchesDequeModel) { EXPECT_TRUE(matches_deque_model<NaiveRing>()); }
+
+TEST(PropertySpsc, PaddedMatchesDequeModel) { EXPECT_TRUE(matches_deque_model<PaddedRing>()); }

@@ -4,11 +4,30 @@
 #include <limits>
 #include <memory>
 
+#include "conduit/spsc_ring.hpp"
 #include "conduit/spsc_ring_naive.hpp"
 
-using conduit::SpscRingNaive;
+// outside the anonymous namespace so ctest shows plain type names
+struct NaiveRing {
+  template <class T, std::size_t N>
+  using ring = conduit::SpscRingNaive<T, N>;
+};
+
+struct PaddedRing {
+  template <class T, std::size_t N>
+  using ring = conduit::SpscRing<T, N>;
+};
 
 namespace {
+
+template <class Impl, class T, std::size_t N>
+using Ring = typename Impl::template ring<T, N>;
+
+template <class Impl>
+class SpscTest : public ::testing::Test {};
+
+using Impls = ::testing::Types<NaiveRing, PaddedRing>;
+TYPED_TEST_SUITE(SpscTest, Impls);
 
 struct Counted {
   static inline int live = 0;
@@ -35,15 +54,15 @@ struct Pair {
 
 }  // namespace
 
-TEST(SpscRingNaive, EmptyOnConstruction) {
-  SpscRingNaive<int, 8> ring;
+TYPED_TEST(SpscTest, EmptyOnConstruction) {
+  Ring<TypeParam, int, 8> ring;
   EXPECT_TRUE(ring.empty_approx());
   EXPECT_EQ(ring.size_approx(), 0u);
   EXPECT_EQ(ring.capacity(), 8u);
 }
 
-TEST(SpscRingNaive, PushPopSingle) {
-  SpscRingNaive<int, 8> ring;
+TYPED_TEST(SpscTest, PushPopSingle) {
+  Ring<TypeParam, int, 8> ring;
   ASSERT_TRUE(ring.try_push(42));
   EXPECT_EQ(ring.size_approx(), 1u);
 
@@ -53,22 +72,22 @@ TEST(SpscRingNaive, PushPopSingle) {
   EXPECT_TRUE(ring.empty_approx());
 }
 
-TEST(SpscRingNaive, FillToCapacityThenFull) {
-  SpscRingNaive<int, 8> ring;
+TYPED_TEST(SpscTest, FillToCapacityThenFull) {
+  Ring<TypeParam, int, 8> ring;
   for (int i = 0; i < 8; ++i) ASSERT_TRUE(ring.try_push(i));
   EXPECT_FALSE(ring.try_push(99));
   EXPECT_EQ(ring.size_approx(), ring.capacity());
 }
 
-TEST(SpscRingNaive, PopFromEmptyReturnsFalse) {
-  SpscRingNaive<int, 8> ring;
+TYPED_TEST(SpscTest, PopFromEmptyReturnsFalse) {
+  Ring<TypeParam, int, 8> ring;
   int v = 7;
   EXPECT_FALSE(ring.try_pop(v));
   EXPECT_EQ(v, 7);
 }
 
-TEST(SpscRingNaive, FifoOrderSingleThread) {
-  SpscRingNaive<int, 64> ring;
+TYPED_TEST(SpscTest, FifoOrderSingleThread) {
+  Ring<TypeParam, int, 64> ring;
   constexpr int kTotal = 10'000;
   int next_in = 0;
   int next_out = 0;
@@ -83,8 +102,8 @@ TEST(SpscRingNaive, FifoOrderSingleThread) {
   }
 }
 
-TEST(SpscRingNaive, WrapAroundManyTimes) {
-  SpscRingNaive<int, 16> ring;
+TYPED_TEST(SpscTest, WrapAroundManyTimes) {
+  Ring<TypeParam, int, 16> ring;
   for (int i = 0; i < 10 * 16; ++i) {
     ASSERT_TRUE(ring.try_push(i));
     int v = -1;
@@ -94,10 +113,10 @@ TEST(SpscRingNaive, WrapAroundManyTimes) {
   EXPECT_TRUE(ring.empty_approx());
 }
 
-TEST(SpscRingNaive, IndexOverflowSafety) {
+TYPED_TEST(SpscTest, IndexOverflowSafety) {
   constexpr std::size_t kCap = 8;
-  SpscRingNaive<int, kCap> ring(conduit::test_start_index,
-                                std::numeric_limits<std::size_t>::max() - 3 * kCap);
+  Ring<TypeParam, int, kCap> ring(conduit::test_start_index,
+                                  std::numeric_limits<std::size_t>::max() - 3 * kCap);
   int next_in = 0;
   int next_out = 0;
 
@@ -115,8 +134,8 @@ TEST(SpscRingNaive, IndexOverflowSafety) {
   }
 }
 
-TEST(SpscRingNaive, MoveOnlyType) {
-  SpscRingNaive<std::unique_ptr<int>, 4> ring;
+TYPED_TEST(SpscTest, MoveOnlyType) {
+  Ring<TypeParam, std::unique_ptr<int>, 4> ring;
   ASSERT_TRUE(ring.try_push(std::make_unique<int>(7)));
 
   std::unique_ptr<int> out;
@@ -125,10 +144,10 @@ TEST(SpscRingNaive, MoveOnlyType) {
   EXPECT_EQ(*out, 7);
 }
 
-TEST(SpscRingNaive, DestructorBalance) {
+TYPED_TEST(SpscTest, DestructorBalance) {
   Counted::live = 0;
   {
-    SpscRingNaive<Counted, 8> ring;
+    Ring<TypeParam, Counted, 8> ring;
     for (int i = 0; i < 5; ++i) ASSERT_TRUE(ring.try_emplace(i));
 
     Counted out(0);
@@ -138,8 +157,8 @@ TEST(SpscRingNaive, DestructorBalance) {
   EXPECT_EQ(Counted::live, 0);
 }
 
-TEST(SpscRingNaive, EmplaceConstructsInPlace) {
-  SpscRingNaive<Pair, 4> ring;
+TYPED_TEST(SpscTest, EmplaceConstructsInPlace) {
+  Ring<TypeParam, Pair, 4> ring;
   ASSERT_TRUE(ring.try_emplace(1, 2));
 
   Pair* p = ring.front();
@@ -150,8 +169,8 @@ TEST(SpscRingNaive, EmplaceConstructsInPlace) {
   EXPECT_FALSE(p->from_move);
 }
 
-TEST(SpscRingNaive, FrontAndPop) {
-  SpscRingNaive<int, 4> ring;
+TYPED_TEST(SpscTest, FrontAndPop) {
+  Ring<TypeParam, int, 4> ring;
   EXPECT_EQ(ring.front(), nullptr);
   ASSERT_TRUE(ring.try_push(5));
   ASSERT_TRUE(ring.try_push(6));

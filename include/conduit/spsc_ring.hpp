@@ -20,7 +20,8 @@ template <class T, std::size_t Capacity>
 class SpscRing {
  public:
   SpscRing() noexcept = default;
-  SpscRing(test_start_index_t, std::size_t start) noexcept : tail_{start}, head_{start} {}
+  SpscRing(test_start_index_t, std::size_t start) noexcept
+      : tail_{start}, cached_head_{start}, head_{start}, cached_tail_{start} {}
 
   ~SpscRing() {
     const std::size_t t = tail_.load(std::memory_order_relaxed);
@@ -45,7 +46,7 @@ class SpscRing {
     requires std::is_nothrow_constructible_v<T, Args...>
   {
     const std::size_t t = tail_.load(std::memory_order_relaxed);
-    if (t - head_.load(std::memory_order_acquire) == Capacity) return false;
+    if (!writable(t)) return false;
     std::construct_at(slot(t), std::forward<Args>(args)...);
     tail_.store(t + 1, std::memory_order_release);
     return true;
@@ -53,7 +54,7 @@ class SpscRing {
 
   [[nodiscard]] bool try_pop(T& out) noexcept {
     const std::size_t h = head_.load(std::memory_order_relaxed);
-    if (h == tail_.load(std::memory_order_acquire)) return false;
+    if (!readable(h)) return false;
     T* p = slot(h);
     out = std::move(*p);
     std::destroy_at(p);
@@ -63,8 +64,7 @@ class SpscRing {
 
   [[nodiscard]] T* front() noexcept {
     const std::size_t h = head_.load(std::memory_order_relaxed);
-    if (h == tail_.load(std::memory_order_acquire)) return nullptr;
-    return slot(h);
+    return readable(h) ? slot(h) : nullptr;
   }
 
   void pop() noexcept {
@@ -92,8 +92,24 @@ class SpscRing {
     return std::launder(reinterpret_cast<T*>(storage_ + (i & kMask) * sizeof(T)));
   }
 
+  // stale copy of the other side's index, only reloaded when the ring looks full or empty
+  bool writable(std::size_t t) noexcept {
+    if (t - cached_head_ != Capacity) return true;
+    cached_head_ = head_.load(std::memory_order_acquire);
+    return t - cached_head_ != Capacity;
+  }
+
+  bool readable(std::size_t h) noexcept {
+    if (h != cached_tail_) return true;
+    cached_tail_ = tail_.load(std::memory_order_acquire);
+    return h != cached_tail_;
+  }
+
+  // producer line: tail + cached head, consumer line: head + cached tail
   alignas(kCacheLine) std::atomic<std::size_t> tail_{0};
+  std::size_t cached_head_{0};
   alignas(kCacheLine) std::atomic<std::size_t> head_{0};
+  std::size_t cached_tail_{0};
   alignas(kCacheLine) std::byte storage_[sizeof(T) * Capacity];
 };
 
