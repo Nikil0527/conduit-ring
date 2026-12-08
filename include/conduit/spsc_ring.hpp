@@ -105,7 +105,7 @@ class SpscRing {
     return h != cached_tail_;
   }
 
-  // producer line: tail + cached head, consumer line: head + cached tail
+  // tail and cached head share the producer's line, head and cached tail share the consumer's
   alignas(kCacheLine) std::atomic<std::size_t> tail_{0};
   std::size_t cached_head_{0};
   alignas(kCacheLine) std::atomic<std::size_t> head_{0};

@@ -14,8 +14,8 @@
 
 namespace conduit {
 
-// Baseline for the false sharing and cached index experiments: head and tail share a cache
-// line and every operation reads the other side's index
+// Baseline for the false sharing and cached index experiments, with head and tail on one cache
+// line and every operation reading the other side's index
 template <class T, std::size_t Capacity>
   requires(std::has_single_bit(Capacity) && Capacity >= 2 &&
            std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>)
